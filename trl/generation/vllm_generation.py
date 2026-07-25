@@ -389,7 +389,10 @@ class VLLMGeneration:
         if self.mode == "server" and self.accelerator.is_main_process:
             self.vllm_client.update_named_param(name, param)
         elif self.mode == "colocate":
-            self.llm.llm_engine.model_executor.driver_worker.model_runner.model.load_weights([(name, param)])
+            model_runner = self.llm.llm_engine.model_executor.driver_worker.model_runner
+            model_runner.model.load_weights([(name, param)])
+            if hasattr(model_runner, "drafter") and hasattr(model_runner.drafter, "model"):
+                model_runner.drafter.model.load_weights([(name, param)])
 
     def _sync_fsdp1_params_to_vllm(self, module: nn.Module, prefix: str = "", visited: set[str] | None = None):
         """Memory-efficient post-order traversal of FSDP modules to extract full parameters and sync with vLLM."""
